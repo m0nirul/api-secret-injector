@@ -1,27 +1,33 @@
-//! Custom error types for the `api-secret-injector` library.
+use std::fmt;
 
-use thiserror::Error;
-
-/// Represents all possible errors that can occur during secret loading and injection.
-#[derive(Debug, Error)]
-pub enum SecretInjectorError {
-    /// An environment variable was not found or was empty.
-    #[error("Environment variable '{0}' not found or empty.")]
+/// Represents an error that can occur during secret loading or validation.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Error {
+    /// A required environment variable was not found.
     EnvVarNotFound(String),
+    /// A secret failed validation.
+    ValidationFailed(String),
+    /// An internal error occurred.
+    Internal(String),
+}
 
-    /// Failed to parse a secret value from its string representation.
-    #[error("Failed to parse secret value for '{0}': {1}")]
-    ParseError(String, String),
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::EnvVarNotFound(name) => write!(f, "Environment variable '{}' not found", name),
+            Error::ValidationFailed(reason) => write!(f, "Secret validation failed: {}", reason),
+            Error::Internal(msg) => write!(f, "Internal error: {}", msg),
+        }
+    }
+}
 
-    /// An I/O error occurred, typically when loading a .env file.
-    #[error(transparent)]
-    Io(#[from] std::io::Error),
+impl std::error::Error for Error {}
 
-    /// An error occurred during .env file processing (e.g., file not found, permission denied).
-    #[error(transparent)]
-    Dotenvy(#[from] dotenvy::Error),
-
-    /// Catch-all for other unexpected errors.
-    #[error("An unexpected error occurred: {0}")]
-    Other(String),
+impl From<std::env::VarError> for Error {
+    fn from(err: std::env::VarError) -> Self {
+        match err {
+            std::env::VarError::NotPresent(name) => Error::EnvVarNotFound(name),
+            std::env::VarError::NotUnicode(_) => Error::Internal("Environment variable contained non-unicode characters".to_string()),
+        }
+    }
 }
