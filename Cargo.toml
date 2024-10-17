@@ -3,18 +3,10 @@ name = "api-secret-injector"
 version = "0.1.0"
 edition = "2021"
 description = "A Rust library for securely and type-safely injecting API secrets into web handlers."
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/your-org/api-secret-injector" # TODO: Replace with actual repository URL
-keywords = ["secrets", "api", "injector", "environment", "web"]
-categories = ["web-programming", "development-tools", "config"]
+license = "MIT OR Apache-2.0" # Example license
+repository = "https://github.com/your/repo" # Example
 
 [dependencies]
-dotenvy = "0.15" # For loading .env files
-thiserror = "1.0" # For declarative error types
-serde = { version = "1.0", features = ["derive"] } # For (de)serializing secret types
-tracing = "0.1" # For logging and diagnostics
-async-trait = "0.1" # For async trait methods, common in web contexts
-
-[dev-dependencies]
-tokio = { version = "1.0", features = ["full"] } # For async runtime in examples/tests
-tracing-subscriber = "0.3" # For initializing tracing in examples/tests
+# Existing dependencies (if any from previous commits)
+# ...
+api-secret-injector-macros = { path = "./api-secret-injector-macros" }
