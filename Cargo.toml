@@ -3,10 +3,20 @@ name = "api-secret-injector"
 version = "0.1.0"
 edition = "2021"
 description = "A Rust library for securely and type-safely injecting API secrets into web handlers."
-license = "MIT OR Apache-2.0" # Example license
-repository = "https://github.com/your/repo" # Example
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/your-org/api-secret-injector"
 
 [dependencies]
-# Existing dependencies (if any from previous commits)
-# ...
-api-secret-injector-macros = { path = "./api-secret-injector-macros" }
+# For loading .env files
+dotenv = "0.15"
+
+# Optional: Framework-specific adapters
+# tokio = { version = "1", features = ["full"], optional = true }
+# axum = { version = "0.7", optional = true }
+
+[dev-dependencies]
+# For testing purposes
+
+[features]
+# default = []
+# framework_axum = ["axum", "tokio"]
