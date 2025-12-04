@@ -1,62 +1,43 @@
-use std::fmt::{self, Debug, Display};
-use std::ops::Deref;
-
-/// A wrapper around `String` for sensitive information.
+/// A wrapper struct for a secret value, ensuring it's always treated as such.
 ///
-/// It prevents accidental logging by redacting its content in `Debug` and `Display`
-/// implementations. Access to the inner string should be explicit using `deref()`
-/// or by consuming it with `into_inner()`.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct SecretString(String);
+/// This struct provides a type-safe way to represent and inject secret values
+/// into application handlers. The inner value `T` is typically a `String`
+/// or a parsed type (e.g., `i32`, `bool`, custom structs).
+///
+/// By deriving `Clone`, `Secret<T>` instances can be easily duplicated
+/// when passed by value into multiple handlers or middleware without
+/// requiring explicit cloning at each call site.
+#[derive(Debug, Clone)]
+pub struct Secret<T>(pub T);
 
-impl SecretString {
-    /// Creates a new `SecretString` from a `String`.
-    pub fn new(value: String) -> Self {
-        SecretString(value)
+impl<T> Secret<T> {
+    /// Creates a new `Secret` instance with the given value.
+    pub fn new(value: T) -> Self {
+        Secret(value)
     }
 
-    /// Consumes `SecretString` and returns the inner `String`.
-    pub fn into_inner(self) -> String {
+    /// Consumes the `Secret` wrapper and returns the inner value.
+    pub fn into_inner(self) -> T {
         self.0
     }
 
-    /// Returns a reference to the inner `str`.
-    pub fn as_str(&self) -> &str {
+    /// Borrows the inner value.
+    pub fn inner(&self) -> &T {
         &self.0
     }
-}
 
-impl From<String> for SecretString {
-    fn from(value: String) -> Self {
-        SecretString(value)
+    /// Mutably borrows the inner value.
+    pub fn inner_mut(&mut self) -> &mut T {
+        &mut self.0
     }
 }
 
-impl From<&str> for SecretString {
-    fn from(value: &str) -> Self {
-        SecretString(value.to_string())
-    }
-}
-
-// Redact in Debug output to prevent accidental logging of sensitive data.
-impl Debug for SecretString {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("******SECRET******")
-    }
-}
-
-// Redact in Display output to prevent accidental logging of sensitive data.
-impl Display for SecretString {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("******SECRET******")
-    }
-}
-
-// Allow dereferencing to String for convenient but explicit access to the inner value.
-impl Deref for SecretString {
-    type Target = String;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
+// Basic Display implementation for convenient debugging, though generally
+// secrets should not be printed directly in production logs.
+impl<T: std::fmt::Display> std::fmt::Display for Secret<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // In a real application, consider redacting sensitive data here
+        // or using a dedicated `SecretDisplay` trait that redacts by default.
+        write!(f, "***") // Default to redacting output for security
     }
 }

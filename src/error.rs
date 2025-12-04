@@ -1,33 +1,35 @@
-use std::fmt;
+use thiserror::Error;
 
-/// Represents an error that can occur during secret loading or validation.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Error {
-    /// A required environment variable was not found.
-    EnvVarNotFound(String),
-    /// A secret failed validation.
-    ValidationFailed(String),
-    /// An internal error occurred.
-    Internal(String),
+/// Represents errors that can occur during secret injection.
+#[derive(Debug, PartialEq, Error)]
+pub enum SecretInjectorError {
+    /// A required secret was not found in any provider.
+    #[error("Missing required secret: {0}")]
+    MissingSecret(String),
+
+    /// A secret was found but its format was invalid for the expected type.
+    #[error("Invalid format for secret '{0}': {1}")]
+    InvalidSecretFormat(String, String),
+
+    /// An error occurred while accessing environment variables.
+    #[error("Environment variable error for '{0}': {1}")]
+    EnvironmentError(String, #[source] std::env::VarError),
+
+    /// A custom error from a secret provider.
+    #[error("Secret provider error: {0}")]
+    ProviderError(String),
+
+    /// An internal error during attribute macro processing or validation.
+    #[error("Internal processing error: {0}")]
+    InternalError(String),
+
+    /// Other generic errors.
+    #[error("An unexpected error occurred: {0}")]
+    Other(String),
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Error::EnvVarNotFound(name) => write!(f, "Environment variable '{}' not found", name),
-            Error::ValidationFailed(reason) => write!(f, "Secret validation failed: {}", reason),
-            Error::Internal(msg) => write!(f, "Internal error: {}", msg),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<std::env::VarError> for Error {
+impl From<std::env::VarError> for SecretInjectorError {
     fn from(err: std::env::VarError) -> Self {
-        match err {
-            std::env::VarError::NotPresent(name) => Error::EnvVarNotFound(name),
-            std::env::VarError::NotUnicode(_) => Error::Internal("Environment variable contained non-unicode characters".to_string()),
-        }
+        SecretInjectorError::EnvironmentError("<unknown>".to_string(), err)
     }
 }
